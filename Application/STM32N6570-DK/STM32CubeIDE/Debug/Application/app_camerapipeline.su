@@ -1,0 +1,9 @@
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/app_camerapipeline.c:260:6:CameraPipeline_Init	152	static
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/app_camerapipeline.c:288:6:CameraPipeline_DeInit	8	static
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/app_camerapipeline.c:295:6:CameraPipeline_DisplayPipe_Start	8	static
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/app_camerapipeline.c:303:6:CameraPipeline_NNPipe_Start	8	static
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/app_camerapipeline.c:311:6:CameraPipeline_DisplayPipe_Stop	8	static
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/app_camerapipeline.c:318:6:CameraPipeline_IspUpdate	8	static
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/app_camerapipeline.c:330:5:CMW_CAMERA_PIPE_FrameEventCallback	0	static
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/app_camerapipeline.c:341:6:CMW_CAMERA_PIPE_ErrorCallback	0	static
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/app_camerapipeline.c:346:6:CameraPipeline_DebugFrameCount	16	static

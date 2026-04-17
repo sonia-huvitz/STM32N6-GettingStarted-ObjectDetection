@@ -210,21 +210,38 @@ int main(void)
   /*** App Loop ***************************************************************/
   while (1)
   {
+    /* ↓↓↓ 프레임 카운터 디버그 ↓↓↓ */
+    static uint32_t last_print_tick = 0;
+    static int32_t last_count = 0;
+    if (HAL_GetTick() - last_print_tick > 1000) {
+      int32_t cur = cameraFrameReceived;
+      printf("[FRAME] count=%ld delta=%ld\r\n", cur, cur - last_count);
+      last_count = cur;
+      last_print_tick = HAL_GetTick();
+    }
+    /* ↑↑↑ */
+
     CameraPipeline_IspUpdate();
 
     if (pitch_nn != (STAI_NETWORK_IN_1_WIDTH * STAI_NETWORK_IN_1_CHANNEL))
     {
-      /* Start NN camera single capture Snapshot */
       CameraPipeline_NNPipe_Start(dcmipp_out_nn, CMW_MODE_SNAPSHOT);
     }
     else
     {
-      /* Start NN camera single capture Snapshot */
       CameraPipeline_NNPipe_Start(nn_in, CMW_MODE_SNAPSHOT);
     }
 
-    while (cameraFrameReceived == 0) {};
+    /* ↓↓↓ Timeout 추가 (무한 대기 방지) ↓↓↓ */
+    uint32_t wait_start = HAL_GetTick();
+    while (cameraFrameReceived == 0) {
+      if (HAL_GetTick() - wait_start > 2000) {
+        printf("[FRAME] TIMEOUT: no frame in 2sec\r\n");
+        break;
+      }
+    };
     cameraFrameReceived = 0;
+    /* ↑↑↑ */
 
     uint32_t ts[2] = { 0 };
 
@@ -750,7 +767,7 @@ void assert_failed(uint8_t* file, uint32_t line)
   __BKPT(0);
   while (1)
   {
-  }
+	}
 }
 
 #endif

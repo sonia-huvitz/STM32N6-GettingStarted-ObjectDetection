@@ -64,7 +64,8 @@ typedef enum {
   CMW_VD55G1_Sensor,
   CMW_VD65G4_Sensor,
   CMW_VD1943_Sensor,
-  CMW_VD5943_Sensor
+  CMW_VD5943_Sensor,
+  CMW_IMX296_Sensor
 } CMW_Sensor_Name_t;
 
 typedef struct
@@ -113,11 +114,17 @@ typedef struct
   uint32_t pixel_format; /*!< This parameter can be a value from @ref CMW_PIXEL_FORMAT */
 } CMW_OV5640_config_t;
 
+typedef struct
+{
+  uint32_t pixel_format; /*!< This parameter can be a value from @ref CMW_PIXEL_FORMAT */
+} CMW_IMX296_config_t;
+
 
 typedef struct
 {
   CMW_Sensor_Name_t selected_sensor;
   union {
+    CMW_IMX296_config_t imx296_config;
     CMW_IMX335_config_t imx335_config;
     CMW_VD66GY_config_t vd66gy_config;
     CMW_VD56G3_config_t vd56g3_config;

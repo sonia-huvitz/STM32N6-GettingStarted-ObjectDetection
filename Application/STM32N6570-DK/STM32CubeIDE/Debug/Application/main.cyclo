@@ -1,0 +1,11 @@
+../../../../STM32Cube_FW_N6/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_ll_bus.h:679:22:LL_MEM_EnableClock	1
+../../../../STM32Cube_FW_N6/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_ll_bus.h:785:22:LL_MEM_EnableClockLowPower	1
+../../../../STM32Cube_FW_N6/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_ll_bus.h:2065:22:LL_AHB5_GRP1_EnableClockLowPower	1
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/main.c:591:13:SystemClock_Config	4
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/main.c:165:5:main	26
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/main.c:452:6:IAC_IRQHandler	1
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/main.c:564:19:MX_DCMIPP_ClockConfig	2
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/main.c:725:5:_write	2
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/main.c:739:6:npu_cache_enable_clocks_and_reset	1
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/main.c:747:6:npu_cache_disable_clocks_and_reset	1
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Application/STM32N6570-DK/Src/main.c:763:6:assert_failed	1

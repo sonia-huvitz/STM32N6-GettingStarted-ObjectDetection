@@ -33,6 +33,9 @@
 #if defined(USE_IMX335_SENSOR)
 #include "cmw_imx335.h"
 #endif
+#if defined(USE_IMX296_SENSOR)
+#include "cmw_imx296.h"
+#endif
 #if defined(USE_OV5640_SENSOR)
 #include "cmw_ov5640.h"
 #endif
@@ -82,6 +85,9 @@ static union
 #if defined(USE_IMX335_SENSOR)
   CMW_IMX335_t imx335_bsp;
 #endif
+#if defined(USE_IMX296_SENSOR)
+  CMW_IMX296_t imx296_bsp;
+#endif
 #if defined(USE_VD55G1_SENSOR)
   CMW_VD55G1_t vd55g1_bsp;
 #endif
@@ -111,6 +117,9 @@ int is_pipe1_2_shared = 0;
 
 #if defined(USE_IMX335_SENSOR)
 static int32_t CMW_CAMERA_IMX335_Init( CMW_Sensor_Init_t *initSensors_params);
+#endif
+#if defined(USE_IMX296_SENSOR)
+static int32_t CMW_CAMERA_IMX296_Init( CMW_Sensor_Init_t *initSensors_params);
 #endif
 #if defined(USE_VD55G1_SENSOR)
 static int32_t CMW_CAMERA_VD55G1_Init( CMW_Sensor_Init_t *initSensors_params);
@@ -300,6 +309,14 @@ static int CMW_CAMERA_Probe_Sensor(CMW_Sensor_Init_t *initValues, CMW_Sensor_Nam
   if (ret == CMW_ERROR_NONE)
   {
     *sensorName = CMW_VD5943_Sensor;
+    return ret;
+  }
+#endif
+#if defined(USE_IMX296_SENSOR)
+  ret = CMW_CAMERA_IMX296_Init(initValues);
+  if (ret == CMW_ERROR_NONE)
+  {
+    *sensorName = CMW_IMX296_Sensor;
     return ret;
   }
 #endif
@@ -1950,6 +1967,96 @@ static int32_t CMW_CAMERA_IMX335_Init(CMW_Sensor_Init_t *initSensors_params)
 }
 #endif
 
+#if defined(USE_IMX296_SENSOR)
+static int32_t CMW_CAMERA_IMX296_Init(CMW_Sensor_Init_t *initSensors_params)
+{
+  int32_t ret = CMW_ERROR_NONE;
+  DCMIPP_CSI_ConfTypeDef csi_conf = { 0 };
+  DCMIPP_CSI_PIPE_ConfTypeDef csi_pipe_conf = { 0 };
+  CMW_IMX296_config_t default_sensor_config;
+
+  memset(&camera_bsp, 0, sizeof(camera_bsp));
+  camera_bsp.imx296_bsp.Address     = CAMERA_IMX296_ADDRESS;
+  camera_bsp.imx296_bsp.Init        = CMW_I2C_INIT;
+  camera_bsp.imx296_bsp.DeInit      = CMW_I2C_DEINIT;
+  camera_bsp.imx296_bsp.ReadReg     = CMW_I2C_READREG16;
+  camera_bsp.imx296_bsp.WriteReg    = CMW_I2C_WRITEREG16;
+  camera_bsp.imx296_bsp.GetTick     = BSP_GetTick;
+  camera_bsp.imx296_bsp.Delay       = HAL_Delay;
+  camera_bsp.imx296_bsp.ShutdownPin = CMW_CAMERA_ShutdownPin;
+  camera_bsp.imx296_bsp.EnablePin   = CMW_CAMERA_EnablePin;
+  camera_bsp.imx296_bsp.hdcmipp     = &hcamera_dcmipp;
+  camera_bsp.imx296_bsp.appliHelpers.SetSensorGain     = CB_ISP_SetSensorGain;
+  camera_bsp.imx296_bsp.appliHelpers.GetSensorGain     = CB_ISP_GetSensorGain;
+  camera_bsp.imx296_bsp.appliHelpers.SetSensorExposure = CB_ISP_SetSensorExposure;
+  camera_bsp.imx296_bsp.appliHelpers.GetSensorExposure = CB_ISP_GetSensorExposure;
+  camera_bsp.imx296_bsp.appliHelpers.GetSensorInfo     = CB_ISP_GetSensorInfo;
+
+  ret = CMW_IMX296_Probe(&camera_bsp.imx296_bsp, &Camera_Drv);
+  if (ret != CMW_ERROR_NONE)
+  {
+    return CMW_ERROR_COMPONENT_FAILURE;
+  }
+
+  if ((initSensors_params->width == 0) || (initSensors_params->height == 0))
+  {
+    initSensors_params->width  = IMX296_WIDTH;
+    initSensors_params->height = IMX296_HEIGHT;
+  }
+
+  CMW_IMX296_SetDefaultSensorValues(&default_sensor_config);
+  initSensors_params->sensor_config = initSensors_params->sensor_config ?
+                                      initSensors_params->sensor_config : &default_sensor_config;
+
+  ret = Camera_Drv.Init(&camera_bsp, initSensors_params);
+  if (ret != CMW_ERROR_NONE)
+  {
+    return CMW_ERROR_COMPONENT_FAILURE;
+  }
+
+  ret = Camera_Drv.SetFrequency(&camera_bsp, IMX296_INCK_37MHZ);
+  if (ret != CMW_ERROR_NONE)
+  {
+    return CMW_ERROR_COMPONENT_FAILURE;
+  }
+
+  ret = Camera_Drv.SetFramerate(&camera_bsp, initSensors_params->fps);
+  if (ret != CMW_ERROR_NONE)
+  {
+    return CMW_ERROR_COMPONENT_FAILURE;
+  }
+
+  csi_conf.NumberOfLanes   = DCMIPP_CSI_TWO_DATA_LANES;
+  csi_conf.DataLaneMapping = DCMIPP_CSI_PHYSICAL_DATA_LANES;
+  csi_conf.PHYBitrate      = DCMIPP_CSI_PHY_BT_1200;
+  ret = HAL_DCMIPP_CSI_SetConfig(&hcamera_dcmipp, &csi_conf);
+  if (ret != HAL_OK)
+  {
+    return CMW_ERROR_PERIPH_FAILURE;
+  }
+
+  ret = HAL_DCMIPP_CSI_SetVCConfig(&hcamera_dcmipp, DCMIPP_VIRTUAL_CHANNEL0, DCMIPP_CSI_DT_BPP10);
+  if (ret != HAL_OK)
+  {
+    return CMW_ERROR_PERIPH_FAILURE;
+  }
+
+  csi_pipe_conf.DataTypeMode = DCMIPP_DTMODE_DTIDA;
+  csi_pipe_conf.DataTypeIDA  = DCMIPP_DT_RAW10;
+  csi_pipe_conf.DataTypeIDB  = 0;
+  for (uint32_t i = DCMIPP_PIPE0; i <= DCMIPP_PIPE2; i++)
+  {
+    ret = HAL_DCMIPP_CSI_PIPE_SetConfig(&hcamera_dcmipp, i, &csi_pipe_conf);
+    if (ret != HAL_OK)
+    {
+      return CMW_ERROR_PERIPH_FAILURE;
+    }
+  }
+
+  return ret;
+}
+#endif
+
 static int32_t CMW_CAMERA_SetPipe(DCMIPP_HandleTypeDef *hdcmipp, uint32_t pipe, CMW_DCMIPP_Conf_t *p_conf, uint32_t *pitch)
 {
   DCMIPP_DecimationConfTypeDef dec_conf = { 0 };
@@ -2150,7 +2257,7 @@ static int32_t CMW_CAMERA_SetPipe(DCMIPP_HandleTypeDef *hdcmipp, uint32_t pipe, 
   return CMW_ERROR_NONE;
 }
 
-int32_t CMW_CAMERA_SetDefaultSensorValues( CMW_Advanced_Config_t *advanced_config )
+int32_t CMW_CAMERA_SetDefaultSensorValues(CMW_Advanced_Config_t *advanced_config)
 {
   if (advanced_config == NULL)
   {
@@ -2171,6 +2278,11 @@ int32_t CMW_CAMERA_SetDefaultSensorValues( CMW_Advanced_Config_t *advanced_confi
 #if defined(USE_VD65G4_SENSOR)
   case CMW_VD65G4_Sensor:
     CMW_VD65G4_SetDefaultSensorValues(&advanced_config->config_sensor.vd65g4_config);
+    break;
+#endif
+#if defined(USE_IMX296_SENSOR)
+  case CMW_IMX296_Sensor:
+    CMW_IMX296_SetDefaultSensorValues(&advanced_config->config_sensor.imx296_config);
     break;
 #endif
 #if defined(USE_IMX335_SENSOR)

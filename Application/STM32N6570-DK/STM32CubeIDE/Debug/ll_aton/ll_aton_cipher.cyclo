@@ -1,0 +1,6 @@
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Middlewares/stedgeai-lib/Npu/ll_aton/ll_aton_cipher.c:64:5:LL_Streng_EncryptionInit	2
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Middlewares/stedgeai-lib/Npu/ll_aton/ll_aton_cipher.c:106:5:LL_Busif_SetKeys	5
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Middlewares/stedgeai-lib/Npu/ll_aton/ll_aton_cipher.c:148:5:LL_EpochCtrl_EncryptionInit	2
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Middlewares/stedgeai-lib/Npu/ll_aton/ll_aton_cipher.c:178:5:LL_DmaCypherInit	8
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Middlewares/stedgeai-lib/Npu/ll_aton/ll_aton_cipher.c:313:5:LL_ExtDmaCypherInit	14
+E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Middlewares/stedgeai-lib/Npu/ll_aton/ll_aton_cipher.c:514:6:LL_ATON_DecryptAndCopy	1

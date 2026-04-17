@@ -28,5 +28,6 @@ void CameraPipeline_DisplayPipe_Start(uint8_t *display_pipe_dst, uint32_t cam_mo
 void CameraPipeline_DisplayPipe_Stop(void);
 void CameraPipeline_NNPipe_Start(uint8_t *nn_pipe_dst, uint32_t cam_mode);
 void CameraPipeline_IspUpdate(void);
+void CameraPipeline_DebugFrameCount(void);
 
 #endif
