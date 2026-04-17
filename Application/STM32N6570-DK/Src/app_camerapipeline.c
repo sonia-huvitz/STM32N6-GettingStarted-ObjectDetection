@@ -27,9 +27,9 @@
 
 
 /* Leave the driver use the default resolution */
-#define CAMERA_WIDTH 0
-#define CAMERA_HEIGHT 0
-#define CAMERA_FPS 30
+#define CAMERA_WIDTH 1456
+#define CAMERA_HEIGHT 1088
+#define CAMERA_FPS 60
 
 extern int32_t cameraFrameReceived;
 
@@ -57,6 +57,19 @@ static int IMX296_InckClock_Init(void)
   __HAL_RCC_TIM1_CLK_ENABLE();
   __HAL_RCC_GPIOD_CLK_ENABLE();
 
+  /* ↓↓↓ 추가 ↓↓↓ */
+  extern uint32_t HAL_RCC_GetPCLK2Freq(void);
+  uint32_t pclk2 = HAL_RCC_GetPCLK2Freq();
+  printf("[CLK] PCLK2 = %lu Hz\r\n", pclk2);
+  printf("[CLK] PCLK2 x2 = %lu Hz\r\n", pclk2 * 2);
+  /* ↑↑↑ 추가 ↑↑↑ */
+
+  /* ↓↓↓ 새로 추가 ↓↓↓ */
+  extern uint32_t HAL_RCCEx_GetTIMGFreq(void);
+  uint32_t timg = HAL_RCCEx_GetTIMGFreq();
+  printf("[CLK] TIMG = %lu Hz\r\n", timg);
+  /* ↑↑↑ 새로 추가 ↑↑↑ */
+
   /* 2. PD2 → AF1 (TIM1_CH3) */
   gpio.Pin       = GPIO_PIN_2;
   gpio.Mode      = GPIO_MODE_AF_PP;
@@ -69,7 +82,7 @@ static int IMX296_InckClock_Init(void)
   htim_imx296_inck.Instance               = TIM1;
   htim_imx296_inck.Init.Prescaler         = 0;
   htim_imx296_inck.Init.CounterMode       = TIM_COUNTERMODE_UP;
-  htim_imx296_inck.Init.Period            = 3;       /* ARR */
+  htim_imx296_inck.Init.Period            = 10;       /* ARR */
   htim_imx296_inck.Init.ClockDivision     = TIM_CLOCKDIVISION_DIV1;
   htim_imx296_inck.Init.RepetitionCounter = 0;
   htim_imx296_inck.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
@@ -83,7 +96,7 @@ static int IMX296_InckClock_Init(void)
   HAL_TIMEx_MasterConfigSynchronization(&htim_imx296_inck, &sMasterConfig);
 
   sConfigOC.OCMode      = TIM_OCMODE_PWM1;
-  sConfigOC.Pulse       = 2;                          /* 50% duty: (ARR+1)/2 = 4/2 = 2 */
+  sConfigOC.Pulse       = 5;                          /* 50% duty: (ARR+1)/2 = 10/2 = 5 */
   sConfigOC.OCPolarity  = TIM_OCPOLARITY_HIGH;
   sConfigOC.OCNPolarity = TIM_OCNPOLARITY_HIGH;
   sConfigOC.OCFastMode  = TIM_OCFAST_DISABLE;
@@ -110,7 +123,21 @@ static int IMX296_InckClock_Init(void)
     return -1;
   }
 
-  printf("[IMX296_INCK] PD2 PWM started @ 50MHz\r\n");
+  printf("[IMX296_INCK] PD2 PWM started @ ARR=%lu\r\n", htim_imx296_inck.Init.Period);
+
+#if 0
+  /* ↓↓↓ 여기에 추가 ↓↓↓ */
+  printf("[DBG] CR1   =0x%08lX\r\n", TIM1->CR1);
+  printf("[DBG] BDTR  =0x%08lX\r\n", TIM1->BDTR);
+  printf("[DBG] CCER  =0x%08lX\r\n", TIM1->CCER);
+  printf("[DBG] CCMR2 =0x%08lX\r\n", TIM1->CCMR2);
+  printf("[DBG] CNT_a =%lu\r\n", TIM1->CNT);
+  HAL_Delay(1);
+  printf("[DBG] CNT_b =%lu\r\n", TIM1->CNT);
+  printf("[DBG] MODER =0x%08lX\r\n", GPIOD->MODER);
+  printf("[DBG] AFRL  =0x%08lX\r\n", GPIOD->AFR[0]);
+  /* ↑↑↑ 여기까지 ↑↑↑ */
+#endif
   return 0;
 }
 
@@ -327,6 +354,28 @@ void CameraPipeline_IspUpdate(void)
   * @param  hdcmipp pointer to the DCMIPP handle
   * @retval None
   */
+#if 0
+int CMW_CAMERA_PIPE_FrameEventCallback(uint32_t pipe)
+{
+  static uint32_t pipe1_count = 0;
+  static uint32_t pipe2_count = 0;
+  
+  switch (pipe)
+  {
+    case DCMIPP_PIPE1 :
+      pipe1_count++;
+      if ((pipe1_count % 30) == 1) {
+        printf("[FRAME] PIPE1 count=%lu\r\n", pipe1_count);
+      }
+      break;
+    case DCMIPP_PIPE2 :
+      pipe2_count++;
+      cameraFrameReceived++;
+      break;
+  }
+  return 0;
+}
+#endif
 int CMW_CAMERA_PIPE_FrameEventCallback(uint32_t pipe)
 {
   switch (pipe)
@@ -340,7 +389,11 @@ int CMW_CAMERA_PIPE_FrameEventCallback(uint32_t pipe)
 
 void CMW_CAMERA_PIPE_ErrorCallback(uint32_t pipe)
 {
-  /* FIXME : Need to tune sensor/ipplug so we can remove this implementation */
+  static uint32_t err_count = 0;
+  err_count++;
+  if ((err_count % 100) == 1) {
+    printf("[DCMIPP_ERR] pipe=%lu count=%lu\r\n", pipe, err_count);
+  }
 }
 
 void CameraPipeline_DebugFrameCount(void)
@@ -350,8 +403,9 @@ void CameraPipeline_DebugFrameCount(void)
 
   if (HAL_GetTick() - last_print_tick > 1000) {
     int32_t cur_count = cameraFrameReceived;
-    printf("[FRAME] cameraFrameReceived = %ld (delta=%ld)\r\n",
-           cur_count, cur_count - last_count);
+    #if 0
+    printf("[FRAME] cameraFrameReceived = %ld (delta=%ld)\r\n", cur_count, cur_count - last_count);
+    #endif
     last_count = cur_count;
     last_print_tick = HAL_GetTick();
   }

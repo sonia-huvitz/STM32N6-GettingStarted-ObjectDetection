@@ -24,6 +24,7 @@
 #include "cmw_camera.h"
 #include "imx296_reg.h"
 #include "imx296.h"
+#include "isp_services.h"
 #ifndef ISP_MW_TUNING_TOOL_SUPPORT
 #include "isp_param_conf.h"
 #endif
@@ -238,23 +239,58 @@ void CMW_IMX296_SetDefaultSensorValues(CMW_IMX296_config_t *imx296_config)
 static int32_t CMW_IMX296_Start(void *io_ctx)
 {
   int ret;
+#ifndef ISP_MW_TUNING_TOOL_SUPPORT
+  (void) ISP_IQParamCacheInit; /* unused */
 
-#if 0   /* ISP 임시 비활성화 - IMX296 튜닝 파일 없음 */
-  (void) ISP_IQParamCacheInit;
+  /* ISP는 IMX335 튜닝 파일을 쓰므로 IMX296에서는 ret=190 으로 실패할 수 있다.
+   * 다만 호출 자체의 부수효과(DCMIPP 파이프 활성화 등)가 필요할 수 있어
+   * 호출은 하되 반환값은 무시한다. */
+  ret = ISP_Init(&((CMW_IMX296_t *)io_ctx)->hIsp,
+                 ((CMW_IMX296_t *)io_ctx)->hdcmipp,
+                 0,
+                 &((CMW_IMX296_t *)io_ctx)->appliHelpers,
+                 &ISP_IQParamCacheInit_IMX335);
 
-  ret = ISP_Init(&((CMW_IMX296_t *)io_ctx)->hIsp, ...);
-  if (ret != ISP_OK) {
-    return CMW_ERROR_COMPONENT_FAILURE;
+  #if 0                 
+  printf("[IMX296_Start] ISP_Init ret=%d (ignored)\r\n", ret);
+  #endif
+
+  /* === FIX: IMX296 해상도로 statArea 강제 set === */
+  {
+    ISP_HandleTypeDef *hIsp = &((CMW_IMX296_t *)io_ctx)->hIsp;
+    hIsp->statArea.X0    = 0;
+    hIsp->statArea.Y0    = 0;
+    hIsp->statArea.XSize = 1456;
+    hIsp->statArea.YSize = 1088;
+    printf("[IMX296_Start] statArea forced to 1456x1088\r\n");
+  }
+  /* === END FIX === */
+
+    /* === FIX: Bayer 패턴 BGGR 강제 (IMX296는 BGGR, IMX335 IQParam은 RGGB) === */
+  {
+    ISP_DemosaicingTypeDef demos_cfg = {
+      .enable = 1,
+      .type   = ISP_DEMOS_TYPE_BGGR,  /* 0x03 */
+      .peak   = 3,
+      .lineV  = 3,
+      .lineH  = 3,
+      .edge   = 3,
+    };
+    ret = ISP_SVC_ISP_SetDemosaicing(&((CMW_IMX296_t *)io_ctx)->hIsp, &demos_cfg);
+    #if 0
+    printf("[IMX296_Start] SetDemosaicing BGGR ret=%d\r\n", ret);
+    #endif
   }
 
   ret = ISP_Start(&((CMW_IMX296_t *)io_ctx)->hIsp);
-  if (ret != ISP_OK) {
-    return CMW_ERROR_PERIPH_FAILURE;
-  }
+  #if 0
+  printf("[IMX296_Start] ISP_Start ret=%d (ignored)\r\n", ret);
+  #endif
 #endif
 
   ret = IMX296_SetFrequency(&((CMW_IMX296_t *)io_ctx)->ctx_driver, IMX296_INCK_37MHZ);
-  if (ret != IMX296_OK) {
+  if (ret != IMX296_OK)
+  {
     return CMW_ERROR_COMPONENT_FAILURE;
   }
 
@@ -263,13 +299,9 @@ static int32_t CMW_IMX296_Start(void *io_ctx)
 
 static int32_t CMW_IMX296_Run(void *io_ctx)
 {
-#if 0   /* ISP 임시 비활성화 */
-  int ret;
-  ret = ISP_BackgroundProcess(&((CMW_IMX296_t *)io_ctx)->hIsp);
-  if (ret != ISP_OK)
-  {
-    return CMW_ERROR_PERIPH_FAILURE;
-  }
+#ifndef ISP_MW_TUNING_TOOL_SUPPORT
+  /* 반환값 무시 */
+  ISP_BackgroundProcess(&((CMW_IMX296_t *)io_ctx)->hIsp);
 #endif
   return CMW_ERROR_NONE;
 }

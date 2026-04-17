@@ -60,6 +60,7 @@ Middlewares/stm32-mw-camera/sensors/cmw_imx296.o: \
  ../../../../STM32Cube_FW_N6/Drivers/BSP/STM32N6570-DK/stm32n6570_discovery_errno.h \
  ../../../../Middlewares/stm32-mw-camera/sensors/cmw_sensors_if.h \
  ../../../../Middlewares/stm32-mw-camera/sensors/imx296/imx296_reg.h \
+ ../../../../Middlewares/stm32-mw-camera/ISP_Library/isp/Inc/isp_services.h \
  ../../Inc/isp_param_conf.h ../../Inc/app_config.h \
  ../../../../STM32Cube_FW_N6/Drivers/CMSIS/DSP/Include/arm_math.h \
  ../../../../STM32Cube_FW_N6/Drivers/CMSIS/DSP/Include/arm_math_types.h \
@@ -154,6 +155,7 @@ E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Middlewares/stm32-mw
 ../../../../STM32Cube_FW_N6/Drivers/BSP/STM32N6570-DK/stm32n6570_discovery_errno.h:
 ../../../../Middlewares/stm32-mw-camera/sensors/cmw_sensors_if.h:
 ../../../../Middlewares/stm32-mw-camera/sensors/imx296/imx296_reg.h:
+../../../../Middlewares/stm32-mw-camera/ISP_Library/isp/Inc/isp_services.h:
 ../../Inc/isp_param_conf.h:
 ../../Inc/app_config.h:
 ../../../../STM32Cube_FW_N6/Drivers/CMSIS/DSP/Include/arm_math.h:

@@ -1149,7 +1149,7 @@ static int32_t CMW_CAMERA_VD55G1_Init( CMW_Sensor_Init_t *initSensors_params)
 
   csi_conf.NumberOfLanes = DCMIPP_CSI_ONE_DATA_LANE;
   csi_conf.DataLaneMapping = DCMIPP_CSI_PHYSICAL_DATA_LANES;
-  csi_conf.PHYBitrate = DCMIPP_CSI_PHY_BT_800;
+  csi_conf.PHYBitrate = DCMIPP_CSI_PHY_BT_900;
   ret = HAL_DCMIPP_CSI_SetConfig(&hcamera_dcmipp, &csi_conf);
   if (ret != HAL_OK)
   {
@@ -2026,9 +2026,9 @@ static int32_t CMW_CAMERA_IMX296_Init(CMW_Sensor_Init_t *initSensors_params)
     return CMW_ERROR_COMPONENT_FAILURE;
   }
 
-  csi_conf.NumberOfLanes   = DCMIPP_CSI_TWO_DATA_LANES;
+  csi_conf.NumberOfLanes   = DCMIPP_CSI_ONE_DATA_LANE;
   csi_conf.DataLaneMapping = DCMIPP_CSI_PHYSICAL_DATA_LANES;
-  csi_conf.PHYBitrate      = DCMIPP_CSI_PHY_BT_1200;
+  csi_conf.PHYBitrate      = DCMIPP_CSI_PHY_BT_800;
   ret = HAL_DCMIPP_CSI_SetConfig(&hcamera_dcmipp, &csi_conf);
   if (ret != HAL_OK)
   {

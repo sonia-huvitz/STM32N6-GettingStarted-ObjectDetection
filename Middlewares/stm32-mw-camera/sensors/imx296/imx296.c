@@ -102,24 +102,6 @@ static const imx296_fps_t imx296_fps_table[] = {
 /* --------------------------------------------------------------------------
  * Private helpers
  * -------------------------------------------------------------------------- */
-static int32_t IMX296_WriteTable8(IMX296_Object_t *pObj,
-                                   const struct regval8 *regs, uint32_t size)
-{
-  uint32_t i;
-  int32_t  ret = IMX296_OK;
-
-  for (i = 0; i < size; i++)
-  {
-    if (imx296_write_reg(&pObj->Ctx, regs[i].addr,
-                         (uint8_t *)&regs[i].val, 1) != IMX296_OK)
-    {
-      ret = IMX296_ERROR;
-      break;
-    }
-  }
-  return ret;
-}
-
 static int32_t IMX296_Write8(IMX296_Object_t *pObj, uint16_t reg, uint8_t val)
 {
   int32_t ret = imx296_write_reg(&pObj->Ctx, reg, &val, 1);
@@ -128,10 +110,35 @@ static int32_t IMX296_Write8(IMX296_Object_t *pObj, uint16_t reg, uint8_t val)
   return ret;
 }
 
+static int32_t IMX296_WriteTable8(IMX296_Object_t *pObj,
+                                   const struct regval8 *regs, uint32_t size)
+{
+  uint32_t i;
+  int32_t  ret = IMX296_OK;
+
+  printf("[IMX296] WriteTable8 start, size=%lu\r\n", size);
+  for (i = 0; i < size; i++)
+  {
+    int32_t r = imx296_write_reg(&pObj->Ctx, regs[i].addr,
+                                  (uint8_t *)&regs[i].val, 1);
+    printf("[IMX296] Table[%lu] reg=0x%04X val=0x%02X ret=%ld\r\n",
+           i, regs[i].addr, regs[i].val, r);
+    if (r != IMX296_OK)
+    {
+      ret = IMX296_ERROR;
+      break;
+    }
+  }
+  printf("[IMX296] WriteTable8 done, ret=%ld\r\n", ret);
+  return ret;
+}
+
 static int32_t IMX296_Write16(IMX296_Object_t *pObj, uint16_t reg, uint16_t val)
 {
   uint8_t buf[2] = { (uint8_t)(val & 0xFF), (uint8_t)(val >> 8) };
-  return imx296_write_reg(&pObj->Ctx, reg, buf, 2);
+  int32_t ret = imx296_write_reg(&pObj->Ctx, reg, buf, 2);
+  printf("[IMX296] Write16 reg=0x%04X val=0x%04X ret=%ld\r\n", reg, val, ret);
+  return ret;
 }
 
 static int32_t IMX296_Write24(IMX296_Object_t *pObj, uint16_t reg, uint32_t val)
@@ -141,7 +148,9 @@ static int32_t IMX296_Write24(IMX296_Object_t *pObj, uint16_t reg, uint32_t val)
     (uint8_t)((val >>  8) & 0xFF),
     (uint8_t)((val >> 16) & 0xFF)
   };
-  return imx296_write_reg(&pObj->Ctx, reg, buf, 3);
+  int32_t ret = imx296_write_reg(&pObj->Ctx, reg, buf, 3);
+  printf("[IMX296] Write24 reg=0x%04X val=0x%06lX ret=%ld\r\n", reg, val, ret);
+  return ret;
 }
 
 static int32_t IMX296_Read16(IMX296_Object_t *pObj, uint16_t reg, uint16_t *val)
@@ -251,8 +260,18 @@ int32_t IMX296_Init(IMX296_Object_t *pObj, uint32_t Resolution, uint32_t PixelFo
   IMX296_Delay(pObj, 1);
 
   /* Vendor init table */
-  ret = IMX296_WriteTable8(pObj, imx296_init_table, ARRAY_SIZE(imx296_init_table));
-  if (ret != IMX296_OK) { return IMX296_ERROR; }
+  printf("[IMX296] Vendor init table start, entries=%u\r\n",
+         (unsigned)ARRAY_SIZE(imx296_init_table));
+  for (uint32_t i = 0; i < ARRAY_SIZE(imx296_init_table); i++)
+  {
+    ret = IMX296_Write8(pObj, imx296_init_table[i].addr, imx296_init_table[i].val);
+    if (ret != IMX296_OK)
+    {
+      printf("[IMX296] Vendor init table FAILED at idx=%lu\r\n", i);
+      return IMX296_ERROR;
+    }
+  }
+  printf("[IMX296] Vendor init table done\r\n");
 
   /* ROI 비활성화 */
   ret = IMX296_Write8(pObj, 0x3300U, 0x00U);
@@ -314,6 +333,20 @@ int32_t IMX296_Init(IMX296_Object_t *pObj, uint32_t Resolution, uint32_t PixelFo
   if (ret != IMX296_OK) { return IMX296_ERROR; }
 
   pObj->IsInitialized = 1U;
+
+#if 0
+  /* === TEMP DEBUG: Force long exposure (test if data path works) === */
+  {
+    IMX296_Write8(pObj, 0x3008, 0x01);   /* register hold ON */
+    IMX296_Write8(pObj, 0x308D, 0x04);   /* SHS1 byte 0 = 4 */
+    IMX296_Write8(pObj, 0x308E, 0x00);   /* SHS1 byte 1 = 0 */
+    IMX296_Write8(pObj, 0x308F, 0x00);   /* SHS1 byte 2 = 0 */
+    IMX296_Write8(pObj, 0x3008, 0x00);   /* register hold OFF */
+    printf("[IMX296] *** EXPOSURE FORCED TO MAX (SHS1=4) ***\r\n");
+  }
+  /* === END TEMP === */
+#endif
+
   return IMX296_OK;
 }
 
@@ -329,7 +362,7 @@ int32_t IMX296_Start(IMX296_Object_t *pObj)
   ret = IMX296_Write8(pObj, IMX296_REG_CTRL00, IMX296_MODE_OPERATING);
   if (ret != IMX296_OK) { return IMX296_ERROR; }
 
-  IMX296_Delay(pObj, 3);
+  IMX296_Delay(pObj, 50);
 
   /* Trigger mode off */
   ret = IMX296_Write8(pObj, 0x300BU, 0x00U);

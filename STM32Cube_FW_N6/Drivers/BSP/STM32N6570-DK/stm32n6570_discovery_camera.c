@@ -400,7 +400,7 @@ __weak HAL_StatusTypeDef MX_DCMIPP_Init(DCMIPP_HandleTypeDef *hdcmipp)
   /* Configure the CSI */
   csiconf.DataLaneMapping = DCMIPP_CSI_PHYSICAL_DATA_LANES;
   csiconf.NumberOfLanes   = DCMIPP_CSI_ONE_DATA_LANES;
-  csiconf.PHYBitrate      = DCMIPP_CSI_PHY_BT_600;
+  csiconf.PHYBitrate      = DCMIPP_CSI_PHY_BT_1600;
   if(HAL_DCMIPP_CSI_SetConfig(hdcmipp, &csiconf) != HAL_OK)
   {
     return HAL_ERROR;

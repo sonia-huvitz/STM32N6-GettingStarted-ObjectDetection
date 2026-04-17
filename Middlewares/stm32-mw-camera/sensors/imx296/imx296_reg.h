@@ -97,7 +97,7 @@ extern "C" {
 
 /* ---- Sensor name / ISP info ---- */
 #define IMX296_NAME               "IMX296"
-#define IMX296_BAYER_PATTERN      0    /* RGGB */
+#define IMX296_BAYER_PATTERN      3    /* RGGB */
 #define IMX296_COLOR_DEPTH        10   /* bits */
 
 /************** I/O abstraction *******************/
