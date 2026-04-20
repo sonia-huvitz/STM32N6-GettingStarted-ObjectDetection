@@ -93,8 +93,8 @@ Middlewares/stm32-mw-camera/sensors/cmw_imx296.o: \
  ../../../../STM32Cube_FW_N6/Drivers/CMSIS/DSP/Include/dsp/support_functions.h \
  ../../../../STM32Cube_FW_N6/Drivers/CMSIS/DSP/Include/dsp/quaternion_math_functions.h \
  ../../../../STM32Cube_FW_N6/Drivers/CMSIS/DSP/Include/dsp/window_functions.h \
- ../../Inc/imx335_isp_param_conf.h ../../Inc/vd66gy_isp_param_conf.h \
- ../../Inc/vd1943_isp_param_conf.h
+ ../../Inc/imx296_isp_param_conf.h ../../Inc/imx335_isp_param_conf.h \
+ ../../Inc/vd66gy_isp_param_conf.h ../../Inc/vd1943_isp_param_conf.h
 E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Middlewares/stm32-mw-camera/sensors/cmw_imx296.h:
 E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Middlewares/stm32-mw-camera/sensors/cmw_sensors_if.h:
 ../../../../Middlewares/stm32-mw-camera/ISP_Library/isp/Inc/isp_core.h:
@@ -189,6 +189,7 @@ E:/WORK/P_ST/STM32N6/STM32N6-GettingStarted-ObjectDetection/Middlewares/stm32-mw
 ../../../../STM32Cube_FW_N6/Drivers/CMSIS/DSP/Include/dsp/support_functions.h:
 ../../../../STM32Cube_FW_N6/Drivers/CMSIS/DSP/Include/dsp/quaternion_math_functions.h:
 ../../../../STM32Cube_FW_N6/Drivers/CMSIS/DSP/Include/dsp/window_functions.h:
+../../Inc/imx296_isp_param_conf.h:
 ../../Inc/imx335_isp_param_conf.h:
 ../../Inc/vd66gy_isp_param_conf.h:
 ../../Inc/vd1943_isp_param_conf.h:

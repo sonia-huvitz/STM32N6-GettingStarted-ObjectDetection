@@ -14,6 +14,25 @@
 #include <string.h>
 #include <stdio.h>
 
+/* --------------------------------------------------------------------------
+ * Verbose I2C trace control
+ *
+ *   By default, per-transaction I2C prints (Write8/Write16/Write24, init
+ *   table, ReadID steps) are disabled — they flood UART during streaming
+ *   because the ISP re-writes gain/exposure every frame.
+ *
+ *   Define IMX296_VERBOSE_I2C (e.g. via -DIMX296_VERBOSE_I2C at compile
+ *   time, or by uncommenting the line below) to re-enable them for
+ *   low-level bring-up debugging.
+ * -------------------------------------------------------------------------- */
+/* #define IMX296_VERBOSE_I2C */
+
+#ifdef IMX296_VERBOSE_I2C
+  #define IMX296_TRACE(...)  printf(__VA_ARGS__)
+#else
+  #define IMX296_TRACE(...)  do { } while (0)
+#endif
+
 #define ARRAY_SIZE(arr) (sizeof(arr) / sizeof((arr)[0]))
 
 /* --------------------------------------------------------------------------
@@ -105,31 +124,33 @@ static const imx296_fps_t imx296_fps_table[] = {
 static int32_t IMX296_Write8(IMX296_Object_t *pObj, uint16_t reg, uint8_t val)
 {
   int32_t ret = imx296_write_reg(&pObj->Ctx, reg, &val, 1);
-  printf("[IMX296] Write8 addr=0x%02X reg=0x%04X val=0x%02X ret=%ld\r\n",
-         pObj->IO.Address, reg, val, ret);
+  IMX296_TRACE("[IMX296] Write8 addr=0x%02X reg=0x%04X val=0x%02X ret=%ld\r\n",
+               pObj->IO.Address, reg, val, ret);
   return ret;
 }
 
+static int32_t IMX296_WriteTable8(IMX296_Object_t *pObj,
+                                   const struct regval8 *regs, uint32_t size) __attribute__((unused));
 static int32_t IMX296_WriteTable8(IMX296_Object_t *pObj,
                                    const struct regval8 *regs, uint32_t size)
 {
   uint32_t i;
   int32_t  ret = IMX296_OK;
 
-  printf("[IMX296] WriteTable8 start, size=%lu\r\n", size);
+  IMX296_TRACE("[IMX296] WriteTable8 start, size=%lu\r\n", size);
   for (i = 0; i < size; i++)
   {
     int32_t r = imx296_write_reg(&pObj->Ctx, regs[i].addr,
                                   (uint8_t *)&regs[i].val, 1);
-    printf("[IMX296] Table[%lu] reg=0x%04X val=0x%02X ret=%ld\r\n",
-           i, regs[i].addr, regs[i].val, r);
+    IMX296_TRACE("[IMX296] Table[%lu] reg=0x%04X val=0x%02X ret=%ld\r\n",
+                 i, regs[i].addr, regs[i].val, r);
     if (r != IMX296_OK)
     {
       ret = IMX296_ERROR;
       break;
     }
   }
-  printf("[IMX296] WriteTable8 done, ret=%ld\r\n", ret);
+  IMX296_TRACE("[IMX296] WriteTable8 done, ret=%ld\r\n", ret);
   return ret;
 }
 
@@ -137,7 +158,7 @@ static int32_t IMX296_Write16(IMX296_Object_t *pObj, uint16_t reg, uint16_t val)
 {
   uint8_t buf[2] = { (uint8_t)(val & 0xFF), (uint8_t)(val >> 8) };
   int32_t ret = imx296_write_reg(&pObj->Ctx, reg, buf, 2);
-  printf("[IMX296] Write16 reg=0x%04X val=0x%04X ret=%ld\r\n", reg, val, ret);
+  IMX296_TRACE("[IMX296] Write16 reg=0x%04X val=0x%04X ret=%ld\r\n", reg, val, ret);
   return ret;
 }
 
@@ -149,7 +170,7 @@ static int32_t IMX296_Write24(IMX296_Object_t *pObj, uint16_t reg, uint32_t val)
     (uint8_t)((val >> 16) & 0xFF)
   };
   int32_t ret = imx296_write_reg(&pObj->Ctx, reg, buf, 3);
-  printf("[IMX296] Write24 reg=0x%04X val=0x%06lX ret=%ld\r\n", reg, val, ret);
+  IMX296_TRACE("[IMX296] Write24 reg=0x%04X val=0x%06lX ret=%ld\r\n", reg, val, ret);
   return ret;
 }
 
@@ -260,8 +281,8 @@ int32_t IMX296_Init(IMX296_Object_t *pObj, uint32_t Resolution, uint32_t PixelFo
   IMX296_Delay(pObj, 1);
 
   /* Vendor init table */
-  printf("[IMX296] Vendor init table start, entries=%u\r\n",
-         (unsigned)ARRAY_SIZE(imx296_init_table));
+  IMX296_TRACE("[IMX296] Vendor init table start, entries=%u\r\n",
+               (unsigned)ARRAY_SIZE(imx296_init_table));
   for (uint32_t i = 0; i < ARRAY_SIZE(imx296_init_table); i++)
   {
     ret = IMX296_Write8(pObj, imx296_init_table[i].addr, imx296_init_table[i].val);
@@ -271,15 +292,15 @@ int32_t IMX296_Init(IMX296_Object_t *pObj, uint32_t Resolution, uint32_t PixelFo
       return IMX296_ERROR;
     }
   }
-  printf("[IMX296] Vendor init table done\r\n");
+  IMX296_TRACE("[IMX296] Vendor init table done\r\n");
 
   /* ROI 비활성화 */
   ret = IMX296_Write8(pObj, 0x3300U, 0x00U);
   if (ret != IMX296_OK) { return IMX296_ERROR; }
 
-  /* MIPI 영역 */
-  ret = IMX296_Write16(pObj, 0x4182U, IMX296_HEIGHT);
-  if (ret != IMX296_OK) { return IMX296_ERROR; }
+  /* (removed) 0x4182 write: not present in Linux imx296 driver.
+   * Likely copied from IMX335 legacy code. Safer to leave Sony defaults.
+   */
 
   /* 윈도우 모드 전체 */
   ret = IMX296_Write8(pObj, IMX296_REG_CTRL0D, 0x00U);
@@ -318,18 +339,23 @@ int32_t IMX296_Init(IMX296_Object_t *pObj, uint32_t Resolution, uint32_t PixelFo
   ret = IMX296_Write8(pObj, IMX296_REG_GAINCTRL, 0x01U);
   if (ret != IMX296_OK) { return IMX296_ERROR; }
 
-  /* GAINDLY = 1FRAME */
-  ret = IMX296_Write8(pObj, IMX296_REG_GAINDLY, 0x09U);
+  /* GAINDLY = NONE (0x08). Matches Linux kernel imx296.c.
+   * 1FRAME (0x09) would add a phase shift to gain application that confuses
+   * the AEC feedback loop.
+   */
+  ret = IMX296_Write8(pObj, IMX296_REG_GAINDLY, 0x08U);
   if (ret != IMX296_OK) { return IMX296_ERROR; }
 
   ret = IMX296_Write16(pObj, IMX296_REG_GAIN, 0U);
   if (ret != IMX296_OK) { return IMX296_ERROR; }
 
-  /* Black level */
+  /* Black level: manual fixed value 0x3c, AUTO disabled.
+   * Matches Linux kernel imx296.c. AUTO=ON would drift in bright scenes.
+   */
   ret = IMX296_Write16(pObj, IMX296_REG_BLKLEVEL, 0x003cU);
   if (ret != IMX296_OK) { return IMX296_ERROR; }
 
-  ret = IMX296_Write8(pObj, IMX296_REG_BLKLEVELAUTO, IMX296_BLKLEVELAUTO_ON);
+  ret = IMX296_Write8(pObj, IMX296_REG_BLKLEVELAUTO, IMX296_BLKLEVELAUTO_OFF);
   if (ret != IMX296_OK) { return IMX296_ERROR; }
 
   pObj->IsInitialized = 1U;
@@ -342,7 +368,7 @@ int32_t IMX296_Init(IMX296_Object_t *pObj, uint32_t Resolution, uint32_t PixelFo
     IMX296_Write8(pObj, 0x308E, 0x00);   /* SHS1 byte 1 = 0 */
     IMX296_Write8(pObj, 0x308F, 0x00);   /* SHS1 byte 2 = 0 */
     IMX296_Write8(pObj, 0x3008, 0x00);   /* register hold OFF */
-    printf("[IMX296] *** EXPOSURE FORCED TO MAX (SHS1=4) ***\r\n");
+    IMX296_TRACE("[IMX296] *** EXPOSURE FORCED TO MAX (SHS1=4) ***\r\n");
   }
   /* === END TEMP === */
 #endif
@@ -401,23 +427,30 @@ int32_t IMX296_ReadID(IMX296_Object_t *pObj, uint32_t *Id)
   int32_t  ret;
   uint16_t info = 0;
 
-  printf("[IMX296] ReadID: writing CTRL00=0 (exit standby)\r\n");
+  IMX296_TRACE("[IMX296] ReadID: writing CTRL00=0 (exit standby)\r\n");
   ret = IMX296_Write8(pObj, IMX296_REG_CTRL00, IMX296_MODE_OPERATING);
-  printf("[IMX296] ReadID: CTRL00 write ret=%ld\r\n", ret);
-  if (ret != IMX296_OK) { return IMX296_ERROR; }
+  if (ret != IMX296_OK)
+  {
+    printf("[IMX296] ReadID: CTRL00 write FAILED ret=%ld\r\n", ret);
+    return IMX296_ERROR;
+  }
 
   IMX296_Delay(pObj, 3);
 
-  printf("[IMX296] ReadID: reading SENSOR_INFO (0x3148)\r\n");
+  IMX296_TRACE("[IMX296] ReadID: reading SENSOR_INFO (0x3148)\r\n");
   ret = IMX296_Read16(pObj, IMX296_REG_SENSOR_INFO, &info);
-  printf("[IMX296] ReadID: SENSOR_INFO ret=%ld val=0x%04X\r\n", ret, info);
+  IMX296_TRACE("[IMX296] ReadID: SENSOR_INFO ret=%ld val=0x%04X\r\n", ret, info);
 
   IMX296_Write8(pObj, IMX296_REG_CTRL00, IMX296_MODE_STANDBY);
 
-  if (ret != IMX296_OK) { return IMX296_ERROR; }
+  if (ret != IMX296_OK)
+  {
+    printf("[IMX296] ReadID: SENSOR_INFO read FAILED ret=%ld\r\n", ret);
+    return IMX296_ERROR;
+  }
 
   *Id = (uint32_t)((info >> 6) & 0x1ffU);
-  printf("[IMX296] ReadID: model=%lu\r\n", *Id);
+  IMX296_TRACE("[IMX296] ReadID: model=%lu\r\n", *Id);
 
   return IMX296_OK;
 }
@@ -444,12 +477,52 @@ int32_t IMX296_GetCapabilities(IMX296_Object_t *pObj, IMX296_Capabilities_t *Cap
 
   return IMX296_OK;
 }
-
 /**
   * @brief  Set analog gain
   * @param  gain  in mdB (0 .. 48000)
   *         IMX296 register: 0..480 steps of 0.1dB
+  *
+  * !!! CURRENTLY NEUTRALIZED !!!
+  *
+  * This function is intentionally stubbed to always return OK without
+  * writing anything to the sensor. The real implementation is kept below
+  * inside #if 0 for later re-activation.
+  *
+  * Reason:
+  *   When the ISP's AEC algorithm is allowed to actually drive the sensor
+  *   gain/exposure, the image exhibits a visible brightness pulsing
+  *   ("flicker") that is especially strong when an object approaches the
+  *   camera. Multiple attempts to tune this out (luxRef Lum scaling x2.0
+  *   through x4.0, antiFlicker=60Hz, sensorDelay adjustments, BLKLEVELAUTO
+  *   off, GAINDLY=NONE) did not eliminate the oscillation - it only
+  *   changed frequency/strength slightly.
+  *
+  *   Neutralizing SetGain/SetExposure on the sensor side stops AEC from
+  *   actuating the sensor at all; the image then uses the fixed exposure
+  *   and gain set in IMX296_Init(), which is stable.
+  *
+  * Trade-off:
+  *   The image does not auto-adapt to lighting changes. Acceptable for
+  *   this project (fixed indoor lighting, object detection use case).
+  *
+  * TODO:
+  *   - Investigate the AEC oscillation root cause properly.
+  *   - Possible suspects:
+  *       * ST AEC convergence parameters not exposed via IQParam
+  *       * IMX296 gain-register response curve differs from IMX335
+  *       * Interaction with IMX296-specific BLC/PLL behavior
+  *   - Re-enable this function after verifying no oscillation in bright
+  *     scenes with object-approach test.
   */
+int32_t IMX296_SetGain(IMX296_Object_t *pObj, int32_t gain)
+{
+  (void)pObj;
+  (void)gain;
+  /* Stubbed to stop AEC from driving the sensor - see comment block above. */
+  return IMX296_OK;
+}
+
+#if 0  /* Original SetGain - re-enable when AEC oscillation is fixed */
 int32_t IMX296_SetGain(IMX296_Object_t *pObj, int32_t gain)
 {
   uint16_t reg_val;
@@ -474,14 +547,30 @@ int32_t IMX296_SetGain(IMX296_Object_t *pObj, int32_t gain)
 
   return ret;
 }
-
+#endif
 /**
   * @brief  Set exposure time
   * @param  exposure  in microseconds
   *
   *  SHS1 = VMAX - lines_of_exposure
   *  lines = exposure_us / (HMAX / 74.25MHz)
+  *
+  * !!! CURRENTLY NEUTRALIZED !!!
+  *
+  * Same situation as IMX296_SetGain() above: stubbed to stop AEC from
+  * actuating the sensor, which eliminates the brightness-pulsing flicker.
+  * The image uses the fixed exposure set in IMX296_Init().
+  * See IMX296_SetGain() for the full context and TODO.
   */
+int32_t IMX296_SetExposure(IMX296_Object_t *pObj, int32_t exposure)
+{
+  (void)pObj;
+  (void)exposure;
+  /* Stubbed - see IMX296_SetGain() comment block for rationale. */
+  return IMX296_OK;
+}
+
+#if 0  /* Original SetExposure - re-enable when AEC oscillation is fixed */
 int32_t IMX296_SetExposure(IMX296_Object_t *pObj, int32_t exposure)
 {
   uint32_t vmax   = 0;
@@ -514,6 +603,7 @@ int32_t IMX296_SetExposure(IMX296_Object_t *pObj, int32_t exposure)
 
   return ret;
 }
+#endif
 
 /**
   * @brief  Configure INCKSEL[0..3] and CTRL418C for the chosen input clock
@@ -614,10 +704,10 @@ int32_t IMX296_SetTestPattern(IMX296_Object_t *pObj, int32_t mode)
   }
   else
   {
-    /* Disable test pattern, restore normal black level */
+    /* Disable test pattern, restore normal black level (AUTO off per Linux). */
     ret |= IMX296_Write8 (pObj, IMX296_REG_PGCTRL, IMX296_PGCTRL_CLKEN);
     ret |= IMX296_Write16(pObj, IMX296_REG_BLKLEVEL, 0x003cU);
-    ret |= IMX296_Write8 (pObj, IMX296_REG_BLKLEVELAUTO, IMX296_BLKLEVELAUTO_ON);
+    ret |= IMX296_Write8 (pObj, IMX296_REG_BLKLEVELAUTO, IMX296_BLKLEVELAUTO_OFF);
   }
 
   return (ret == IMX296_OK) ? IMX296_OK : IMX296_ERROR;
